@@ -1,0 +1,31 @@
+import fs from 'node:fs';
+const base='http://127.0.0.1:5174';
+const targets=await (await fetch('http://127.0.0.1:9222/json')).json();
+const ws=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
+await new Promise(resolve=>ws.addEventListener('open',resolve,{once:true}));
+let id=0;const pending=new Map(),errors=[];
+ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(m.error):p.resolve(m.result);}if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails);});
+const call=(method,params={})=>new Promise((resolve,reject)=>{pending.set(++id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
+const evaluate=async expression=>(await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true})).result.value;
+await call('Page.enable');await call('Runtime.enable');
+const folders=[...fs.readFileSync('src/Family.jsx','utf8').matchAll(/import (\w+) from '\.\/sections\/([^/]+)\/App.jsx'/g)].map(m=>m[2]);
+fs.mkdirSync('.family-check',{recursive:true});
+const results=[];
+for(let i=0;i<folders.length;i++){
+ const ref=fs.readFileSync(`.family-reference/${String(i+1).padStart(2,'0')}.png`);
+ const width=ref.readUInt32BE(16),height=ref.readUInt32BE(20);
+ await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+ await call('Page.navigate',{url:`${base}/family.html?section=${folders[i]}`});
+ await new Promise(r=>setTimeout(r,700));
+ await evaluate(`document.fonts.ready.then(()=>Promise.all([...document.images].map(i=>i.complete?null:new Promise(r=>{i.onload=r;i.onerror=r}))))`);
+ await new Promise(r=>setTimeout(r,350));
+ const metrics=await evaluate(`({height:document.querySelector('.family-section')?.getBoundingClientRect().height,width:document.documentElement.scrollWidth,broken:[...document.images].filter(i=>!i.naturalWidth).map(i=>i.src)})`);
+ const shot=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+ fs.writeFileSync(`.family-check/${String(i+1).padStart(2,'0')}.png`,Buffer.from(shot.data,'base64'));
+ results.push({section:folders[i],reference:{width,height},...metrics});console.log(JSON.stringify(results.at(-1)));
+}
+await call('Page.navigate',{url:base+'/family.html'});await new Promise(r=>setTimeout(r,1500));
+const full=await evaluate(`({sections:document.querySelectorAll('.family-section').length,broken:[...document.images].filter(i=>!i.naturalWidth).map(i=>i.src),overflow:document.documentElement.scrollWidth>innerWidth,media:document.querySelectorAll('video,audio').length})`);
+console.log('Full page',JSON.stringify(full));
+fs.writeFileSync('.family-check/report.json',JSON.stringify({results,full,errors},null,2));
+ws.close();

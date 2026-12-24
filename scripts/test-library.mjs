@@ -1,0 +1,34 @@
+import fs from 'node:fs';
+import { connect } from './cdp.mjs';
+const b=await connect();const results=[];
+const assert=(value,label)=>{results.push({label,pass:!!value});if(!value)throw Error(label)};
+try{
+ await b.call('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+ await b.call('Page.navigate',{url:'http://127.0.0.1:5174/'});await new Promise(r=>setTimeout(r,1800));
+ assert(await b.evaluate(`document.querySelectorAll('.template-card').length===1 && document.querySelector('.card-title').textContent.includes('Family')`),'Family is the first catalog entry');
+ assert(await b.evaluate(`document.querySelector('[data-category="Personal"]').click();document.querySelectorAll('.template-card').length===1`),'Personal category');
+ assert(await b.evaluate(`(()=>{const s=document.querySelector('#search');s.value='not found';s.dispatchEvent(new Event('input'));return !document.querySelector('#empty-state').hidden})()`),'Search empty state');
+ await b.evaluate(`document.querySelector('#reset-filter').click();document.querySelector('[data-save="family"]').click();document.querySelector('[data-view="saved"]').click()`);
+ assert(await b.evaluate(`JSON.parse(localStorage.getItem('laman.saved')).includes('family')&&document.querySelectorAll('.template-card').length===1`),'Bookmark and saved collection');
+ await b.evaluate(`document.querySelector('[data-save="family"]').click();document.querySelector('#reset-filter').click();document.querySelector('[data-open="family"]').click()`);
+ await new Promise(r=>setTimeout(r,1400));
+ assert(await b.evaluate(`document.querySelector('#template-dialog').open&&document.querySelector('#detail-preview').contentDocument.querySelectorAll('.family-section').length===18`),'Preview renders 18 sections');
+ await b.evaluate(`document.querySelector('#code-tab').click()`);
+ assert(await b.evaluate(`document.querySelector('#source-file').options.length>70&&document.querySelector('#source-code').textContent.includes('function Family')`),'Full source file explorer');
+ assert(await b.evaluate(`fetch('/templates/family/family-react.zip').then(r=>r.arrayBuffer()).then(b=>new Uint8Array(b)[0]===80&&new Uint8Array(b)[1]===75)`),'Download is a valid ZIP');
+ await b.evaluate(`document.querySelector('#preview-tab').click();document.querySelector('#mobile-view').click()`);
+ assert(await b.evaluate(`document.querySelector('#detail-preview').getBoundingClientRect().width===375`),'Mobile preview width');
+ await b.evaluate(`document.querySelector('#close-dialog').click()`);
+ await b.call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await new Promise(r=>setTimeout(r,350));
+ assert(await b.evaluate(`document.documentElement.scrollWidth<=innerWidth`),'Library fits mobile viewport');
+ const shot=await b.call('Page.captureScreenshot',{format:'png'});fs.writeFileSync('.family-check/library-mobile.png',Buffer.from(shot.data,'base64'));
+ await b.call('Page.navigate',{url:'http://127.0.0.1:5174/family.html'});await new Promise(r=>setTimeout(r,1400));
+ assert(await b.evaluate(`document.querySelectorAll('.family-section').length===18`),'Family renders on mobile');
+ const overflow=await b.evaluate(`({width:innerWidth,scroll:document.documentElement.scrollWidth,sections:[...document.querySelectorAll('.family-section')].filter(s=>s.scrollWidth>innerWidth).map(s=>s.dataset.section)})`);console.log('Mobile layout',JSON.stringify(overflow));
+ await b.evaluate(`document.querySelector('.frequently-asked-questions-root .toggle').click()`);
+ assert(await b.evaluate(`document.querySelector('.frequently-asked-questions-root .toggle').getAttribute('aria-expanded')==='true'`),'FAQ interaction');
+ await b.evaluate(`document.querySelector('.navigation-and-wallet-hero-root .nav-actions button').click()`);
+ assert(await b.evaluate(`!!document.querySelector('.platform-dialog')`),'Get Started platform chooser');
+ await b.evaluate(`document.querySelector('.modal-title button').click()`);
+ console.log(JSON.stringify(results,null,2));fs.writeFileSync('.family-check/library-tests.json',JSON.stringify({results,overflow},null,2));
+}finally{b.close()}

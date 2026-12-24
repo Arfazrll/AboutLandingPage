@@ -9,7 +9,13 @@ for p in (root/'public/family-assets').rglob('*'):
  if p.is_file():files[p.relative_to(root).as_posix()]=p.read_bytes()
 package={'name':'family-template','private':True,'version':'1.0.0','type':'module','scripts':{'dev':'vite --host 127.0.0.1','build':'vite build','preview':'vite preview --host 127.0.0.1'},'dependencies':{'react':'^19.2.0','react-dom':'^19.2.0'},'devDependencies':{'vite':'^6.4.1'}}
 files['package.json']=json.dumps(package,indent=2).encode()
-files['index.html']=(root/'family.html').read_bytes()
+files['index.html']=(
+    b'<!doctype html>\n'
+    b'<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+    b'<meta name="description" content="Family \xe2\x80\x94 Your favorite crypto wallet. Captured template preview in Laman.">'
+    b'<title>Family \xe2\x80\x94 Template preview</title></head><body><div id="root"></div>'
+    b'<script type="module" src="/src/main.jsx"></script></body></html>\n'
+)
 files['vite.config.js']=b"import { defineConfig } from 'vite';\nexport default defineConfig({ esbuild: { jsx: 'automatic' } });\n"
 files['README.md']=b'''# Family - captured React template
 

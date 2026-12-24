@@ -7,6 +7,10 @@ check-results.html
 __pycache__/
 node_modules/
 dist/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
 .family-source/
 .family-reference/
 .family-check/

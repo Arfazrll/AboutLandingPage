@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import "@/src/family.css";
 
 const Family = dynamic(() => import("@/src/Family"), {
   ssr: false,

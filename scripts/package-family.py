@@ -4,7 +4,8 @@ root=Path(__file__).resolve().parent.parent
 target=root/'public/templates/family';target.mkdir(parents=True,exist_ok=True)
 files={}
 for p in (root/'src').rglob('*'):
- if p.is_file():files[p.relative_to(root).as_posix()]=p.read_bytes()
+ if p.is_file() and 'plane' not in p.relative_to(root/'src').parts:
+  files[p.relative_to(root).as_posix()]=p.read_bytes()
 for p in (root/'public/family-assets').rglob('*'):
  if p.is_file():files[p.relative_to(root).as_posix()]=p.read_bytes()
 package={'name':'family-template','private':True,'version':'1.0.0','type':'module','scripts':{'dev':'vite --host 127.0.0.1','build':'vite build','preview':'vite preview --host 127.0.0.1'},'dependencies':{'react':'^19.2.0','react-dom':'^19.2.0'},'devDependencies':{'vite':'^6.4.1'}}

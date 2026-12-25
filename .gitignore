@@ -14,5 +14,8 @@ next-env.d.ts
 .family-source/
 .family-reference/
 .family-check/
+.plane-source/
+.plane-reference/
+.plane-check/
 import-family.py
 .npm-cache/

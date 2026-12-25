@@ -9,7 +9,8 @@
     "start": "next start --hostname 127.0.0.1",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "package:family": "python3 scripts/package-family.py"
+    "package:family": "python3 scripts/package-family.py",
+    "package:plane": "python3 scripts/package-plane.py"
   },
   "dependencies": {
     "lucide-react": "^1.96.0",

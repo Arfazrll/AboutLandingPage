@@ -2,6 +2,23 @@ import type { TemplateItem } from "@/types/template";
 
 export const LAMAN_TEMPLATES: TemplateItem[] = [
   {
+    id: "plane",
+    title: "Plane — Project Management",
+    category: "SaaS",
+    tags: ["SaaS", "AI", "Personal"],
+    badge: "Baru",
+    date: "2026-12-25",
+    description: "Plane · 15 bagian asli · React + CSS · Personal v1",
+    author: "Plane / 21st.dev",
+    framework: "React + CSS",
+    sectionsCount: 15,
+    previewUrl: "/plane",
+    cover: "/templates/plane/cover.png",
+    sourceUrl: "/templates/plane/source.json",
+    downloadUrl: "/templates/plane/plane-react.zip",
+    html: "",
+  },
+  {
     id: "family",
     title: "Family — Crypto Wallet",
     category: "Personal",

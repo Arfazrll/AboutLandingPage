@@ -30,6 +30,14 @@ interface TemplateInspectorModalProps {
 
 const sourceCache = new Map<string, Record<string, string>>();
 
+function pickDefaultSourceFile(keys: string[]): string {
+  const preferred = ["src/Plane.jsx", "src/Family.jsx", "src/main.jsx"];
+  for (const name of preferred) {
+    if (keys.includes(name)) return name;
+  }
+  return keys[0] ?? "";
+}
+
 export function TemplateInspectorModal({
   template,
   onClose,
@@ -67,10 +75,7 @@ export function TemplateInspectorModal({
     const cached = sourceCache.get(template.sourceUrl);
     if (cached) {
       setSourceFiles(cached);
-      const keys = Object.keys(cached);
-      setSelectedFile(
-        keys.includes("src/Family.jsx") ? "src/Family.jsx" : keys[0] ?? ""
-      );
+      setSelectedFile(pickDefaultSourceFile(Object.keys(cached)));
       setSourceLoading(false);
       return;
     }
@@ -88,10 +93,7 @@ export function TemplateInspectorModal({
         if (cancelled) return;
         sourceCache.set(template.sourceUrl!, data);
         setSourceFiles(data);
-        const keys = Object.keys(data);
-        setSelectedFile(
-          keys.includes("src/Family.jsx") ? "src/Family.jsx" : keys[0] ?? ""
-        );
+        setSelectedFile(pickDefaultSourceFile(Object.keys(data)));
       })
       .catch(() => {
         if (!cancelled) {
@@ -125,9 +127,10 @@ export function TemplateInspectorModal({
 
   const fileList = useMemo(() => {
     if (!sourceFiles) return [];
+    const defaultEntry = pickDefaultSourceFile(Object.keys(sourceFiles));
     const keys = Object.keys(sourceFiles).sort((a, b) => {
-      if (a === "src/Family.jsx") return -1;
-      if (b === "src/Family.jsx") return 1;
+      if (a === defaultEntry) return -1;
+      if (b === defaultEntry) return 1;
       return a.localeCompare(b);
     });
     if (!fileQuery.trim()) return keys;

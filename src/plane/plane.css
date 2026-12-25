@@ -1,0 +1,33 @@
+/* No global reset: captured Plane sections rely on browser element defaults. */
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #ffffff;
+}
+
+#plane-root {
+  width: 100%;
+}
+
+.plane-section {
+  isolation: isolate;
+  position: relative;
+  display: flow-root;
+}
+
+.navigation-root.plane-section {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plane-section *,
+  .plane-section *::before,
+  .plane-section *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

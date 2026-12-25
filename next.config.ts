@@ -26,6 +26,10 @@ const nextConfig: NextConfig = {
         source: "/family.html",
         destination: "/family",
       },
+      {
+        source: "/plane.html",
+        destination: "/plane",
+      },
     ];
   },
 };
